@@ -22,6 +22,7 @@ export const tripApi = {
   list: () => api.get("/trips/"),
   get: (id) => api.get(`/trips/${id}`),
   create: (data) => api.post("/trips/", data),
+  delete: (id) => api.delete(`/trips/${id}`),
   retry: (id) => api.patch(`/trips/${id}/retry`),
   sendReport: (id, recipients) =>
     api.post(`/trips/${id}/send-report`, { recipients }),

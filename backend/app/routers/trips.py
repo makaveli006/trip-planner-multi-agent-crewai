@@ -46,6 +46,15 @@ async def get_trip(trip_id: int, db: AsyncSession = Depends(get_db)):
     return trip
 
 
+@router.delete("/{trip_id}", status_code=204)
+async def delete_trip(trip_id: int, db: AsyncSession = Depends(get_db)):
+    trip = await db.get(Trip, trip_id)
+    if not trip:
+        raise HTTPException(status_code=404, detail="Trip not found")
+    await db.delete(trip)
+    await db.commit()
+
+
 @router.patch("/{trip_id}/retry", response_model=TripResponse)
 async def retry_trip(trip_id: int, db: AsyncSession = Depends(get_db)):
     trip = await db.get(Trip, trip_id)

@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { tripApi, teamApi } from "../services/api";
-import { useWebSocket } from "../hooks/useWebSocket";
-import ChatMessage from "../components/ChatMessage";
 import { Send, Loader2 } from "lucide-react";
+import LivePlanningView from "../components/PlanningLive";
 
 export default function TripChat() {
   const navigate = useNavigate();
@@ -16,18 +15,12 @@ export default function TripChat() {
   const [tripId, setTripId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const { messages, isConnected, isComplete, connect } = useWebSocket(tripId);
-
   useEffect(() => {
     teamApi
       .list()
       .then((r) => setTeams(r.data))
       .catch(() => {});
   }, []);
-
-  useEffect(() => {
-    if (tripId) connect();
-  }, [tripId, connect]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -44,6 +37,11 @@ export default function TripChat() {
     } catch {
       setSubmitting(false);
     }
+  };
+
+  const resetForm = () => {
+    setTripId(null);
+    setSubmitting(false);
   };
 
   return (
@@ -147,48 +145,27 @@ export default function TripChat() {
           </button>
         </form>
       ) : (
-        <div className="space-y-4">
-          <div className="flex items-center gap-3 mb-4">
-            <h2 className="text-lg font-semibold text-gray-800">
-              Planning: {destination}
-            </h2>
-            {isConnected && !isComplete && (
-              <span className="flex items-center gap-1.5 text-xs text-emerald-600">
-                <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
-                Agents working...
-              </span>
-            )}
-            {isComplete && (
-              <span className="text-xs text-gray-500">Completed</span>
-            )}
-          </div>
-
-          <div className="space-y-3">
-            {messages.map((msg, i) => (
-              <ChatMessage key={i} message={msg} />
-            ))}
-          </div>
-
-          {isComplete && (
-            <div className="flex gap-3 pt-4">
+        <LivePlanningView
+          tripId={tripId}
+          destination={destination}
+          onComplete={() => {}}
+          actions={
+            <>
               <button
                 onClick={() => navigate(`/trips/${tripId}`)}
-                className="bg-emerald-500 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-600"
+                className="bg-emerald-500 text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-emerald-600 transition-colors"
               >
                 View Full Results
               </button>
               <button
-                onClick={() => {
-                  setTripId(null);
-                  setSubmitting(false);
-                }}
-                className="bg-gray-100 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium hover:bg-gray-200"
+                onClick={resetForm}
+                className="bg-gray-100 text-gray-700 px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-gray-200 transition-colors"
               >
                 Plan Another Trip
               </button>
-            </div>
-          )}
-        </div>
+            </>
+          }
+        />
       )}
     </div>
   );

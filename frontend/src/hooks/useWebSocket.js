@@ -4,10 +4,15 @@ export function useWebSocket(tripId) {
   const [messages, setMessages] = useState([]);
   const [isConnected, setIsConnected] = useState(false);
   const [isComplete, setIsComplete] = useState(false);
+  const [isDropped, setIsDropped] = useState(false);
   const wsRef = useRef(null);
+  // Track whether the server explicitly signalled completion
+  const serverDoneRef = useRef(false);
 
   const connect = useCallback(() => {
     if (!tripId) return;
+    serverDoneRef.current = false;
+    setIsDropped(false);
 
     const protocol = window.location.protocol === "https:" ? "wss" : "ws";
     const ws = new WebSocket(
@@ -15,7 +20,10 @@ export function useWebSocket(tripId) {
     );
     wsRef.current = ws;
 
-    ws.onopen = () => setIsConnected(true);
+    ws.onopen = () => {
+      setIsConnected(true);
+      setIsDropped(false);
+    };
 
     ws.onmessage = (event) => {
       const data = JSON.parse(event.data);
@@ -24,13 +32,20 @@ export function useWebSocket(tripId) {
         data.type === "error" ||
         (data.agent === "system" && data.content.includes("completed"))
       ) {
+        serverDoneRef.current = true;
         setIsComplete(true);
       }
     };
 
     ws.onclose = () => {
       setIsConnected(false);
-      setIsComplete(true);
+      if (serverDoneRef.current) {
+        // Server properly signalled done — mark complete
+        setIsComplete(true);
+      } else {
+        // Connection dropped before server signalled done
+        setIsDropped(true);
+      }
     };
 
     ws.onerror = () => {
@@ -44,5 +59,5 @@ export function useWebSocket(tripId) {
     };
   }, []);
 
-  return { messages, isConnected, isComplete, connect };
+  return { messages, isConnected, isComplete, isDropped, connect };
 }
